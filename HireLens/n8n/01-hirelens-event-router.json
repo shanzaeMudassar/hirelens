@@ -1,0 +1,515 @@
+{
+  "name": "HireLens - Event Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hirelens-events",
+        "options": {}
+      },
+      "id": "0b1d6c8d-5ef4-4c92-ad90-8d275252bb6c",
+      "name": "HireLens Events",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "b2abe2f3-02b8-40e9-a74c-648c9a154cc9"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "565fa971-ae5d-4cba-a262-fa7f7c411970",
+              "name": "BACKEND_URL",
+              "value": "https://YOUR-BACKEND.up.railway.app",
+              "type": "string"
+            },
+            {
+              "id": "a1c64042-9c2b-4291-a842-c9b5f499274a",
+              "name": "HIRELENS_API_KEY",
+              "value": "PASTE_N8N_API_KEY_FROM_BACKEND",
+              "type": "string"
+            },
+            {
+              "id": "7d91ba64-9015-44ca-9d13-14863f4ae49c",
+              "name": "WAHA_URL",
+              "value": "https://YOUR-WAHA.up.railway.app",
+              "type": "string"
+            },
+            {
+              "id": "01b0e776-4513-41e4-a92f-479e848bc009",
+              "name": "WAHA_API_KEY",
+              "value": "PASTE_WAHA_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "67b0bb81-89d6-414c-8197-adf167df13e7",
+              "name": "WAHA_SESSION",
+              "value": "default",
+              "type": "string"
+            },
+            {
+              "id": "c2abf8d0-9c6f-456f-81bb-d034af48888d",
+              "name": "HR_WHATSAPP",
+              "value": "923001234567",
+              "type": "string"
+            },
+            {
+              "id": "78b6887c-e010-4837-b8a2-eeffbe8a7b12",
+              "name": "HR_EMAIL",
+              "value": "hr@example.com",
+              "type": "string"
+            },
+            {
+              "id": "df7b3397-b891-4cd2-ba81-e84b043c1034",
+              "name": "SCORE_THRESHOLD",
+              "value": 75,
+              "type": "number"
+            },
+            {
+              "id": "37d89e07-45b3-4239-97d7-87b5ea9ae289",
+              "name": "WEBHOOK_SECRET",
+              "value": "PASTE_N8N_WEBHOOK_SECRET_FROM_BACKEND",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1841b05a-d196-43d2-a4b1-601e03dd99db",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c19cf30c-cab6-4932-a8a9-97fee27a75ee",
+              "leftValue": "={{ $('HireLens Events').first().json.headers['x-hirelens-secret'] }}",
+              "rightValue": "={{ $json.WEBHOOK_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ee6cbc00-919e-4471-9226-304a9aaab4b2",
+      "name": "Secret valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "86020c26-4f81-4d80-9f6f-1d883545f879",
+              "leftValue": "={{ $('HireLens Events').first().json.body.event }}",
+              "rightValue": "application.analyzed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "e0e0f367-5337-4991-8c5d-97da75f4f8e5",
+              "leftValue": "={{ $('HireLens Events').first().json.body.data.ai.score }}",
+              "rightValue": "={{ $json.SCORE_THRESHOLD }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cc33e27d-3572-45dc-a884-723b02ffc3cc",
+      "name": "Top candidate analysed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        700,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "9db6717e-bfeb-406a-ad6b-33e1f40cc00e",
+              "leftValue": "={{ $('HireLens Events').first().json.body.event }}",
+              "rightValue": "job.created",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7d5f326b-cd42-4bb5-8835-44b45ab957b6",
+      "name": "New job posted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        700,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "9267a244-fa9d-4737-ba63-71c24904ea44",
+              "leftValue": "={{ $('HireLens Events').first().json.body.event }}",
+              "rightValue": "chatbot.contact_request",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b026945d-4ed1-4309-b6f8-e1826b6c6e0a",
+      "name": "Chatbot contact request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        700,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the WhatsApp text + HTML email for a high-scoring candidate\nconst cfg = $('Config').first().json;\nconst d = $('HireLens Events').first().json.body.data;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst ai = d.ai || {};\nconst waText = `🌟 *Top candidate alert*\n${d.candidateName} scored *${ai.score}%* (${ai.recommendation || 'n/a'}) for *${d.jobTitle}*.\n\n✅ Matched: ${(ai.matchedSkills || []).slice(0, 6).join(', ') || '-'}\n⚠️ Missing: ${(ai.missingSkills || []).slice(0, 6).join(', ') || '-'}\n\nOpen in HireLens: ${d.dashboardUrl}`;\nconst emailHtml = `<p><strong>${esc(d.candidateName)}</strong> scored <strong>${esc(ai.score)}%</strong> (${esc(ai.recommendation)}) for <strong>${esc(d.jobTitle)}</strong>.</p>\n<p>${esc(ai.summary)}</p>\n<p><strong>Matched skills:</strong> ${esc((ai.matchedSkills || []).join(', '))}<br><strong>Missing skills:</strong> ${esc((ai.missingSkills || []).join(', '))}</p>\n<p><a href=\"${esc(d.dashboardUrl)}\">Open candidate in HireLens</a> &middot; <a href=\"${esc(d.resumeUrl)}\">Resume (PDF)</a></p>`;\nreturn [{ json: {\n  chatId: cfg.HR_WHATSAPP + '@c.us',\n  waText,\n  emailTo: cfg.HR_EMAIL,\n  emailSubject: `Top candidate: ${d.candidateName} (${ai.score}%) - ${d.jobTitle}`,\n  emailHtml,\n} }];"
+      },
+      "id": "6eeb3b65-2a09-4eba-8869-ec23d83b5774",
+      "name": "Format top-candidate alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Announces a newly published job to the HR/team WhatsApp\nconst cfg = $('Config').first().json;\nconst d = $('HireLens Events').first().json.body.data;\nconst waText = `📢 *New job posted*\n*${d.title}*\n📍 ${d.location} · ${d.workMode} · ${d.employmentType}\n🛠 Skills: ${(d.requiredSkills || []).join(', ')}\n\nShare this link with candidates: ${d.url}`;\nreturn [{ json: { chatId: cfg.HR_WHATSAPP + '@c.us', waText } }];"
+      },
+      "id": "23b0145e-c213-4dee-8b08-dc58e2f827a0",
+      "name": "Format new-job message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Forwards a \"Contact HR\" chatbot message to HR on WhatsApp\nconst cfg = $('Config').first().json;\nconst d = $('HireLens Events').first().json.body.data;\nconst waText = `💬 *New message from the website chatbot*\nFrom: ${d.name} (${d.email}${d.phone ? ', ' + d.phone : ''})\n\n\"${String(d.message || '').slice(0, 800)}\"\n\nReply to the candidate by email.`;\nreturn [{ json: { chatId: cfg.HR_WHATSAPP + '@c.us', waText } }];"
+      },
+      "id": "4200622d-bddb-4a63-ab8a-97a3a12da128",
+      "name": "Format contact message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.WAHA_URL }}/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Config').first().json.WAHA_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $('Config').first().json.WAHA_SESSION, chatId: $json.chatId, text: $json.waText }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "b3233671-9c59-46ed-92c1-9847755754d3",
+      "name": "WhatsApp HR (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        20
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.BACKEND_URL }}/api/integrations/n8n/email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Config').first().json.HIRELENS_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $json.emailTo, subject: $json.emailSubject, html: $json.emailHtml }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "c8b14ba4-2bb9-4a38-b618-c60732c4897e",
+      "name": "Email HR (Brevo via HireLens)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.WAHA_URL }}/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Config').first().json.WAHA_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $('Config').first().json.WAHA_SESSION, chatId: $json.chatId, text: $json.waText }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "c7b19119-6705-476f-b2f2-b096fbbb3d60",
+      "name": "WhatsApp team - new job (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.WAHA_URL }}/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Config').first().json.WAHA_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $('Config').first().json.WAHA_SESSION, chatId: $json.chatId, text: $json.waText }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "619e9c58-be04-4d1d-a679-bf3f80b246a0",
+      "name": "WhatsApp HR - contact (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        540
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "HireLens Events": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Secret valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secret valid?": {
+      "main": [
+        [
+          {
+            "node": "Top candidate analysed?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "New job posted?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chatbot contact request?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Top candidate analysed?": {
+      "main": [
+        [
+          {
+            "node": "Format top-candidate alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "New job posted?": {
+      "main": [
+        [
+          {
+            "node": "Format new-job message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Chatbot contact request?": {
+      "main": [
+        [
+          {
+            "node": "Format contact message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format top-candidate alert": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp HR (WAHA)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email HR (Brevo via HireLens)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format new-job message": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp team - new job (WAHA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format contact message": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp HR - contact (WAHA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "pinData": {},
+  "tags": []
+}

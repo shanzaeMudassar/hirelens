@@ -1,0 +1,259 @@
+{
+  "name": "HireLens - Daily HR Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "db9756f8-e39d-4494-9722-eaa8a988b6d8",
+      "name": "Every day at 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01c7efa1-def3-42cb-acdb-09020ac0fdc5",
+              "name": "BACKEND_URL",
+              "value": "https://YOUR-BACKEND.up.railway.app",
+              "type": "string"
+            },
+            {
+              "id": "f8b75f5f-8b09-424c-b450-16a6d19103ae",
+              "name": "HIRELENS_API_KEY",
+              "value": "PASTE_N8N_API_KEY_FROM_BACKEND",
+              "type": "string"
+            },
+            {
+              "id": "d860fe3d-d658-4d73-8a0e-7403095aafd4",
+              "name": "WAHA_URL",
+              "value": "https://YOUR-WAHA.up.railway.app",
+              "type": "string"
+            },
+            {
+              "id": "15f3fe10-9e08-4b50-9b16-5ccaead24198",
+              "name": "WAHA_API_KEY",
+              "value": "PASTE_WAHA_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "2e632311-a423-4294-9799-454d47ad84bd",
+              "name": "WAHA_SESSION",
+              "value": "default",
+              "type": "string"
+            },
+            {
+              "id": "4893eb33-4ad5-45dd-901c-c8d421e914c8",
+              "name": "HR_WHATSAPP",
+              "value": "923001234567",
+              "type": "string"
+            },
+            {
+              "id": "d1efadc8-10c2-4f33-aabd-629eb46a83da",
+              "name": "HR_EMAIL",
+              "value": "hr@example.com",
+              "type": "string"
+            },
+            {
+              "id": "f87dfe78-c506-4b4a-a94b-f74bab3440db",
+              "name": "SCORE_THRESHOLD",
+              "value": 75,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b155fb60-38aa-4d1d-a4b9-7ab8bdb3e216",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.BACKEND_URL }}/api/integrations/n8n/summary",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "hours",
+              "value": "24"
+            },
+            {
+              "name": "minScore",
+              "value": "={{ $('Config').first().json.SCORE_THRESHOLD }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Config').first().json.HIRELENS_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "e5601fd3-f30d-4cd9-83cd-9dc7a0d7ac8d",
+      "name": "Get 24h summary from HireLens",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the HireLens summary into an HTML email + WhatsApp text\nconst cfg = $('Config').first().json;\nconst s = $input.first().json.data;\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst rows = (s.newApplications || []).slice(0, 25).map((a) =>\n  `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\">${esc(a.candidateName)}</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${esc(a.jobTitle)}</td><td style=\"padding:6px;border-bottom:1px solid #eee;text-align:center\">${a.score ?? '-'}</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${esc(a.stage)}</td></tr>`).join('');\nconst pipeline = Object.entries(s.pipeline || {}).map(([k, v]) => `${k}: <strong>${v}</strong>`).join(' &middot; ');\nconst emailHtml = `<p>Here is your HireLens summary for the last ${s.periodHours} hours.</p>\n<p>🆕 New applications: <strong>${s.totals.newApplications}</strong><br>🌟 Top matches (score ≥ ${cfg.SCORE_THRESHOLD}): <strong>${s.totals.topMatches}</strong><br>📂 Open jobs: <strong>${s.totals.openJobs}</strong><br>⏳ Waiting for AI analysis: <strong>${s.totals.pendingAnalysis}</strong></p>\n<p><strong>Pipeline:</strong> ${pipeline}</p>\n${rows ? `<table style=\"border-collapse:collapse;width:100%;font-size:14px\"><tr style=\"background:#f3f4f6\"><th align=\"left\" style=\"padding:6px\">Candidate</th><th align=\"left\" style=\"padding:6px\">Job</th><th style=\"padding:6px\">Score</th><th align=\"left\" style=\"padding:6px\">Stage</th></tr>${rows}</table>` : '<p>No new applications today.</p>'}\n<p><a href=\"${esc(s.dashboardUrl)}\">Open the HR dashboard</a></p>`;\nconst top = (s.topMatches || []).slice(0, 5).map((a) => `• ${a.candidateName} - ${a.score}% (${a.jobTitle})`).join('\\n');\nconst waText = `📊 *HireLens daily digest*\nNew applications: *${s.totals.newApplications}*\nTop matches: *${s.totals.topMatches}*\nOpen jobs: *${s.totals.openJobs}*${top ? '\\n\\n🌟 Top candidates:\\n' + top : ''}\n\nDashboard: ${s.dashboardUrl}`;\nreturn [{ json: {\n  emailTo: cfg.HR_EMAIL,\n  emailSubject: `HireLens daily digest - ${s.totals.newApplications} new application(s)`,\n  emailHtml,\n  chatId: cfg.HR_WHATSAPP + '@c.us',\n  waText,\n} }];"
+      },
+      "id": "78351ab4-d8a2-425f-973c-bfbc1f84cd5d",
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.BACKEND_URL }}/api/integrations/n8n/email",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Config').first().json.HIRELENS_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $json.emailTo, subject: $json.emailSubject, html: $json.emailHtml }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "4dac585b-102f-4c7c-9718-217f200bebec",
+      "name": "Email digest to HR (Brevo via HireLens)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.WAHA_URL }}/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "={{ $('Config').first().json.WAHA_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $('Config').first().json.WAHA_SESSION, chatId: $json.chatId, text: $json.waText }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "71557fe7-088f-44d1-81ef-d76f14b1c4bd",
+      "name": "WhatsApp digest to HR (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every day at 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get 24h summary from HireLens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get 24h summary from HireLens": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest": {
+      "main": [
+        [
+          {
+            "node": "Email digest to HR (Brevo via HireLens)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WhatsApp digest to HR (WAHA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "pinData": {},
+  "tags": []
+}

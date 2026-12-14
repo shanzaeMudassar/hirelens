@@ -1,0 +1,54 @@
+# Render Blueprint (backup / alternative host for the backend).
+# Render dashboard -> New -> Blueprint -> pick this GitHub repo.
+# Values marked "sync: false" are asked for in the dashboard (paste them from your .env).
+services:
+  - type: web
+    name: hirelens-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: FRONTEND_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: HR_NOTIFICATION_EMAIL
+        sync: false
+      - key: WAHA_URL
+        sync: false
+      - key: WAHA_API_KEY
+        sync: false
+      - key: WAHA_WEBHOOK_TOKEN
+        sync: false
+      - key: N8N_WEBHOOK_URL
+        sync: false
+      - key: N8N_WEBHOOK_SECRET
+        sync: false
+      - key: N8N_API_KEY
+        sync: false
+      - key: EDGE_SECRET
+        sync: false

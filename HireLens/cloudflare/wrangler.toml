@@ -1,0 +1,12 @@
+# Optional: deploy the Worker from the command line instead of the dashboard.
+#   cd cloudflare
+#   npx wrangler login
+#   npx wrangler secret put EDGE_SECRET
+#   npx wrangler deploy
+name = "hirelens-api"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+BACKEND_ORIGIN = "https://YOUR-BACKEND.up.railway.app"
+CACHE_SECONDS = "60"

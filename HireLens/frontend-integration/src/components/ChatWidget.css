@@ -1,0 +1,17 @@
+.hl-chat { position: fixed; right: 20px; bottom: 20px; z-index: 1000; font-family: system-ui, Segoe UI, Arial, sans-serif; }
+.hl-chat__bubble { width: 56px; height: 56px; border-radius: 50%; border: 0; background: #4f46e5; color: #fff; font-size: 24px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+.hl-chat__panel { position: absolute; right: 0; bottom: 70px; width: min(360px, calc(100vw - 40px)); height: 480px; display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.2); overflow: hidden; }
+.hl-chat__header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #4f46e5; color: #fff; }
+.hl-chat__header button { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; }
+.hl-chat__body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #f8f9fc; }
+.hl-chat__msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; line-height: 1.4; font-size: 14px; }
+.hl-chat__msg--assistant { align-self: flex-start; background: #fff; border: 1px solid #e5e7eb; color: #1f2937; }
+.hl-chat__msg--user { align-self: flex-end; background: #4f46e5; color: #fff; }
+.hl-chat__input { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #e5e7eb; }
+.hl-chat__input input { flex: 1; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+.hl-chat__input button, .hl-chat__contact button { padding: 8px 14px; border: 0; border-radius: 8px; background: #4f46e5; color: #fff; cursor: pointer; }
+.hl-chat__input button:disabled { opacity: .5; cursor: default; }
+.hl-chat__link { border: 0; background: none; color: #4f46e5; padding: 6px; cursor: pointer; font-size: 13px; }
+.hl-chat__contact { display: flex; flex-direction: column; gap: 6px; background: #fff; padding: 10px; border-radius: 10px; border: 1px solid #e5e7eb; }
+.hl-chat__contact input, .hl-chat__contact textarea { padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
+.hl-chat__contact textarea { min-height: 70px; resize: vertical; }
