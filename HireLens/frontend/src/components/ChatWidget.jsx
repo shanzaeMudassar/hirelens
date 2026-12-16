@@ -22,10 +22,10 @@ export default function ChatWidget() {
     chat
       .history(sessionId.current)
       .then((res) => res.data.messages.length && setMessages([WELCOME, ...res.data.messages]))
-      .catch(() => localStorage.removeItem(SESSION_KEY));
+      .catch(() => { sessionId.current = undefined; localStorage.removeItem(SESSION_KEY); });
   }, []);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: 'smooth' }), [messages, open, showContact]);
+  useEffect(() => { const body = bottom.current?.parentElement; if (body) body.scrollTop = body.scrollHeight; }, [messages, open, showContact]);
 
   async function send(e) {
     e.preventDefault();
@@ -51,7 +51,7 @@ export default function ChatWidget() {
     setBusy(true);
     try {
       const res = await chat.contactHr({ ...contact, sessionId: sessionId.current });
-      setMessages((m) => [...m, { role: 'assistant', content: res.message }]);
+      setMessages((m) => [...m, { role: 'assistant', content: res.data?.emailed ? res.message : 'Your request was received, but email delivery has not been confirmed.' }]);
       setShowContact(false);
       setContact({ name: '', email: '', message: '' });
     } catch (err) {
@@ -66,7 +66,7 @@ export default function ChatWidget() {
       {open && (
         <div className="hl-chat__panel" role="dialog" aria-label="Careers chat">
           <div className="hl-chat__header">
-            <strong>Careers Assistant</strong>
+            <div><strong>Careers assistant</strong><small>Ask about jobs and applications</small></div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat">×</button>
           </div>
           <div className="hl-chat__body">
@@ -76,16 +76,16 @@ export default function ChatWidget() {
             {busy && <div className="hl-chat__msg hl-chat__msg--assistant">…</div>}
             {showContact && (
               <form className="hl-chat__contact" onSubmit={sendContact}>
-                <input required placeholder="Your name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
-                <input required type="email" placeholder="Your email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
-                <textarea required minLength={5} placeholder="Your message to HR" value={contact.message} onChange={(e) => setContact({ ...contact, message: e.target.value })} />
+                <input required aria-label="Your name" minLength={2} maxLength={100} placeholder="Your name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+                <input required type="email" aria-label="Your email" maxLength={120} placeholder="Your email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+                <textarea required minLength={5} maxLength={3000} aria-label="Your message to HR" placeholder="Your message to HR" value={contact.message} onChange={(e) => setContact({ ...contact, message: e.target.value })} />
                 <button type="submit" disabled={busy}>Send to HR</button>
               </form>
             )}
             <div ref={bottom} />
           </div>
           <form className="hl-chat__input" onSubmit={send}>
-            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type a question…" maxLength={2000} />
+            <input aria-label="Your question" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type a question…" maxLength={2000} />
             <button type="submit" disabled={busy || !input.trim()}>Send</button>
           </form>
           <button type="button" className="hl-chat__link" onClick={() => setShowContact((s) => !s)}>
@@ -93,8 +93,8 @@ export default function ChatWidget() {
           </button>
         </div>
       )}
-      <button type="button" className="hl-chat__bubble" onClick={() => setOpen((o) => !o)} aria-label="Open careers chat">
-        💬
+      <button type="button" className="hl-chat__bubble" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? "Close careers chat" : "Open careers chat"}>
+        <span aria-hidden="true" className="hl-chat__bubble-icon">{open ? "×" : "•••"}</span>
       </button>
     </div>
   );
